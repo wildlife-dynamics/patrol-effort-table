@@ -125,7 +125,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("workflow_details")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -133,6 +132,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("workflow_details") or {}))
         .call()
     )
@@ -142,7 +142,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("er_client_name")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -150,6 +149,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("er_client_name") or {}))
         .call()
     )
@@ -159,7 +159,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("time_range")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -167,6 +166,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(time_format="%d %b %Y %H:%M:%S %Z", **(params.get("time_range") or {}))
         .call()
     )
@@ -176,7 +176,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("get_timezone")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -184,6 +183,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(time_range=time_range, **(params.get("get_timezone") or {}))
         .call()
     )
@@ -193,7 +193,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("er_patrol_params")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -201,6 +200,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=er_client_name,
             time_range=time_range,
@@ -222,7 +222,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("prefetch_patrols")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -230,6 +229,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             combined_params=er_patrol_params, **(params.get("prefetch_patrols") or {})
         )
@@ -241,7 +241,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("patrol_obs")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -249,6 +248,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             patrols_df=prefetch_patrols,
             combined_params=er_patrol_params,
@@ -262,7 +262,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("patrol_legs")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -270,6 +269,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             patrols_df=prefetch_patrols,
             combined_params=er_patrol_params,
@@ -278,12 +278,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del er_patrol_params, prefetch_patrols
+
     convert_legs_tz = (
         task(convert_values_to_timezone)
         .validate()
         .set_task_instance_id("convert_legs_tz")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -291,6 +292,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=patrol_legs,
             timezone=get_timezone,
@@ -300,12 +302,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del patrol_legs
+
     legs_team_names = (
         task(add_patrol_team_names)
         .validate()
         .set_task_instance_id("legs_team_names")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -313,6 +316,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=convert_legs_tz,
             client=er_client_name,
@@ -321,12 +325,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del convert_legs_tz
+
     legs_roster_names = (
         task(add_patrol_roster_names)
         .validate()
         .set_task_instance_id("legs_roster_names")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -334,6 +339,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_team_names,
             client=er_client_name,
@@ -342,12 +348,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del legs_team_names
+
     legs_type_display = (
         task(add_patrol_type_display_names)
         .validate()
         .set_task_instance_id("legs_type_display")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -355,6 +362,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_roster_names,
             client=er_client_name,
@@ -363,12 +371,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del legs_roster_names
+
     patrol_filters = (
         task(set_traj_filters)
         .validate()
         .set_task_instance_id("patrol_filters")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -376,6 +385,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("patrol_filters") or {}))
         .call()
     )
@@ -385,7 +395,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("bounding_box")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -393,6 +402,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(filters=patrol_filters, **(params.get("bounding_box") or {}))
         .call()
     )
@@ -402,7 +412,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("filter_point_coords")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -410,6 +419,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(filters=patrol_filters, **(params.get("filter_point_coords") or {}))
         .call()
     )
@@ -419,7 +429,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("segment_filter")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -427,6 +436,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(filters=patrol_filters, **(params.get("segment_filter") or {}))
         .call()
     )
@@ -436,7 +446,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("segment_filter_overrides")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -444,18 +453,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             filters=patrol_filters, **(params.get("segment_filter_overrides") or {})
         )
         .call()
     )
 
+    del patrol_filters
+
     groupers = (
         task(set_groupers)
         .validate()
         .set_task_instance_id("groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -463,6 +474,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("groupers") or {}))
         .call()
     )
@@ -472,7 +484,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("spatial_group_ids")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -480,6 +491,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(groupers=groupers, **(params.get("spatial_group_ids") or {}))
         .call()
     )
@@ -489,7 +501,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("fetch_all_spatial_feature_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -497,6 +508,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=er_client_name,
             **(params.get("fetch_all_spatial_feature_groups") or {}),
@@ -504,18 +516,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .map(argnames=["spatial_features_group_name"], argvalues=spatial_group_ids)
     )
 
+    del spatial_group_ids
+
     resolved_groupers = (
         task(resolve_spatial_feature_groups_for_spatial_groupers)
         .validate()
         .set_task_instance_id("resolved_groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=groupers,
             spatial_feature_groups=fetch_all_spatial_feature_groups,
@@ -524,12 +538,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del groupers, fetch_all_spatial_feature_groups
+
     set_summary_title = (
         task(set_string_var)
         .validate()
         .set_task_instance_id("set_summary_title")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -537,6 +552,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(var="Patrol Effort Summary", **(params.get("set_summary_title") or {}))
         .call()
     )
@@ -546,7 +562,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("summary_groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -554,6 +569,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("summary_groupers") or {}))
         .call()
     )
@@ -563,7 +579,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("summary_metrics")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -571,6 +586,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("summary_metrics") or {}))
         .call()
     )
@@ -580,7 +596,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("summary_spatial_group_ids")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -588,6 +603,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=summary_groupers, **(params.get("summary_spatial_group_ids") or {})
         )
@@ -599,7 +615,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("fetch_summary_spatial_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -607,6 +622,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=er_client_name, **(params.get("fetch_summary_spatial_groups") or {})
         )
@@ -616,18 +632,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
     )
 
+    del er_client_name, summary_spatial_group_ids
+
     resolved_summary_groupers = (
         task(resolve_spatial_feature_groups_for_spatial_groupers)
         .validate()
         .set_task_instance_id("resolved_summary_groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=summary_groupers,
             spatial_feature_groups=fetch_summary_spatial_groups,
@@ -636,12 +654,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del summary_groupers, fetch_summary_spatial_groups
+
     convert_patrols_tz = (
         task(convert_values_to_timezone)
         .validate()
         .set_task_instance_id("convert_patrols_tz")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -649,6 +668,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=patrol_obs,
             timezone=get_timezone,
@@ -658,12 +678,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del get_timezone, patrol_obs
+
     filter_patrol_obs = (
         task(apply_reloc_coord_filter)
         .validate()
         .set_task_instance_id("filter_patrol_obs")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -671,6 +692,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=convert_patrols_tz,
             bounding_box=bounding_box,
@@ -683,12 +705,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del bounding_box, filter_point_coords, convert_patrols_tz
+
     patrol_traj = (
         task(relocations_to_trajectory)
         .validate()
         .set_task_instance_id("patrol_traj")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -696,6 +719,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             relocations=filter_patrol_obs,
             trajectory_segment_filter=segment_filter,
@@ -706,12 +730,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del segment_filter, segment_filter_overrides, filter_patrol_obs
+
     traj_rename_cols = (
         task(map_columns)
         .validate()
         .set_task_instance_id("traj_rename_cols")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -719,6 +744,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=patrol_traj,
             drop_columns=[],
@@ -740,12 +766,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del patrol_traj
+
     traj_leg_names = (
         task(add_leg_names_to_tracks)
         .validate()
         .set_task_instance_id("traj_leg_names")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -753,6 +780,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_rename_cols,
             legs=legs_type_display,
@@ -761,12 +789,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_rename_cols
+
     traj_with_date = (
         task(decompose_datetime)
         .validate()
         .set_task_instance_id("traj_with_date")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -774,6 +803,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_leg_names,
             datetime_column="segment_start",
@@ -785,12 +815,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_leg_names
+
     traj_add_temporal_index = (
         task(add_temporal_index)
         .validate()
         .set_task_instance_id("traj_add_temporal_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -798,6 +829,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_with_date,
             time_col="segment_start",
@@ -809,12 +841,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_with_date
+
     traj_add_spatial_index = (
         task(add_spatial_index)
         .validate()
         .set_task_instance_id("traj_add_spatial_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -822,6 +855,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             gdf=traj_add_temporal_index,
             groupers=resolved_groupers,
@@ -830,12 +864,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_add_temporal_index
+
     traj_agg_temporal_index = (
         task(add_temporal_index)
         .validate()
         .set_task_instance_id("traj_agg_temporal_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -843,6 +878,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_add_spatial_index,
             time_col="segment_start",
@@ -859,7 +895,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("traj_agg_spatial_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -867,6 +902,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             gdf=traj_agg_temporal_index,
             groupers=resolved_summary_groupers,
@@ -875,12 +911,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_agg_temporal_index
+
     traj_cols_to_string = (
         task(convert_column_values_to_string)
         .validate()
         .set_task_instance_id("traj_cols_to_string")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -888,6 +925,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_agg_spatial_index,
             columns=[
@@ -896,6 +934,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "patrol_subject",
                 "patrol_team_name",
             ],
+            skip_missing=False,
             **(params.get("traj_cols_to_string") or {}),
         )
         .call()
@@ -906,7 +945,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("legs_cols_to_string")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -914,6 +952,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_type_display,
             columns=[
@@ -922,17 +961,19 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "patrol_subject",
                 "patrol_team_name",
             ],
+            skip_missing=False,
             **(params.get("legs_cols_to_string") or {}),
         )
         .call()
     )
+
+    del legs_type_display
 
     legs_add_temporal_index = (
         task(add_temporal_index)
         .validate()
         .set_task_instance_id("legs_add_temporal_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -940,6 +981,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_cols_to_string,
             time_col="segment_start",
@@ -951,12 +993,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del legs_cols_to_string
+
     legs_apportion = (
         task(apportion_legs_by_spatial_index)
         .validate()
         .set_task_instance_id("legs_apportion")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -964,6 +1007,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             legs=legs_add_temporal_index,
             indexed_traj=traj_add_spatial_index,
@@ -974,12 +1018,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_add_spatial_index, legs_add_temporal_index
+
     legs_agg_temporal_index = (
         task(add_temporal_index)
         .validate()
         .set_task_instance_id("legs_agg_temporal_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -987,6 +1032,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_apportion,
             time_col="segment_start",
@@ -998,12 +1044,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del legs_apportion
+
     legs_agg_apportion = (
         task(apportion_legs_by_spatial_index)
         .validate()
         .set_task_instance_id("legs_agg_apportion")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1011,6 +1058,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             legs=legs_agg_temporal_index,
             indexed_traj=traj_agg_spatial_index,
@@ -1021,12 +1069,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_agg_spatial_index, legs_agg_temporal_index
+
     traj_exploded = (
         task(explode_for_groupers)
         .validate()
         .set_task_instance_id("traj_exploded")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1034,6 +1083,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_cols_to_string,
             groupers=resolved_groupers,
@@ -1042,12 +1092,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_cols_to_string
+
     legs_exploded = (
         task(explode_for_groupers)
         .validate()
         .set_task_instance_id("legs_exploded")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1055,6 +1106,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_agg_apportion,
             groupers=resolved_groupers,
@@ -1063,12 +1115,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del legs_agg_apportion
+
     split_traj_groups = (
         task(split_groups)
         .validate()
         .set_task_instance_id("split_traj_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1076,6 +1129,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_exploded,
             groupers=resolved_groupers,
@@ -1084,12 +1138,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_exploded
+
     split_legs_groups = (
         task(split_groups)
         .validate()
         .set_task_instance_id("split_legs_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1097,6 +1152,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=legs_exploded,
             groupers=resolved_groupers,
@@ -1105,12 +1161,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del legs_exploded
+
     summary_groupby_cols = (
         task(extract_grouper_index_names)
         .validate()
         .set_task_instance_id("summary_groupby_cols")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1118,6 +1175,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=resolved_summary_groupers,
             **(params.get("summary_groupby_cols") or {}),
@@ -1130,7 +1188,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("track_metrics")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1138,6 +1195,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(summary_params=summary_metrics, **(params.get("track_metrics") or {}))
         .call()
     )
@@ -1147,7 +1205,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("leg_metrics")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1155,16 +1212,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(summary_params=summary_metrics, **(params.get("leg_metrics") or {}))
         .call()
     )
+
+    del summary_metrics
 
     traj_summary_exploded = (
         task(explode_for_groupers)
         .validate()
         .set_task_instance_id("traj_summary_exploded")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1172,6 +1231,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=resolved_summary_groupers,
             **(params.get("traj_summary_exploded") or {}),
@@ -1179,12 +1239,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=split_traj_groups)
     )
 
+    del split_traj_groups
+
     legs_summary_exploded = (
         task(explode_for_groupers)
         .validate()
         .set_task_instance_id("legs_summary_exploded")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1192,6 +1253,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=resolved_summary_groupers,
             **(params.get("legs_summary_exploded") or {}),
@@ -1199,12 +1261,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=split_legs_groups)
     )
 
+    del split_legs_groups
+
     summary_table_df = (
         task(summarize_df)
         .validate()
         .set_task_instance_id("summary_table_df")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1212,6 +1275,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             reset_index=True,
             groupby_cols=summary_groupby_cols,
@@ -1221,12 +1285,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=traj_summary_exploded)
     )
 
+    del track_metrics, traj_summary_exploded
+
     legs_summary_table_df = (
         task(summarize_df)
         .validate()
         .set_task_instance_id("legs_summary_table_df")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1234,6 +1299,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             reset_index=True,
             groupby_cols=summary_groupby_cols,
@@ -1243,12 +1309,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=legs_summary_exploded)
     )
 
+    del summary_groupby_cols, leg_metrics, legs_summary_exploded
+
     summary_pairs = (
         task(groupbykey)
         .validate()
         .set_task_instance_id("summary_pairs")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_dependency_skipped,
@@ -1256,6 +1323,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             iterables=[summary_table_df, legs_summary_table_df],
             **(params.get("summary_pairs") or {}),
@@ -1263,12 +1331,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del summary_table_df, legs_summary_table_df
+
     summary_joined = (
         task(join_summary_tables)
         .validate()
         .set_task_instance_id("summary_joined")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1276,16 +1345,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("summary_joined") or {}))
         .mapvalues(argnames=["tables"], argvalues=summary_pairs)
     )
+
+    del summary_pairs
 
     summary_rename = (
         task(rename_grouper_index_columns)
         .validate()
         .set_task_instance_id("summary_rename")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1293,18 +1364,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=resolved_summary_groupers, **(params.get("summary_rename") or {})
         )
         .mapvalues(argnames=["df"], argvalues=summary_joined)
     )
 
+    del resolved_summary_groupers, summary_joined
+
     summary_table = (
         task(draw_table)
         .validate()
         .set_task_instance_id("summary_table")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1312,6 +1385,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             columns=None,
             widget_id=set_summary_title,
@@ -1326,12 +1400,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["dataframe"], argvalues=summary_rename)
     )
 
+    del summary_rename
+
     summary_html = (
         task(persist_text)
         .validate()
         .set_task_instance_id("summary_html")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1339,6 +1414,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             filename_suffix="summary_table",
@@ -1347,28 +1423,31 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["text"], argvalues=summary_table)
     )
 
+    del summary_table
+
     summary_widget = (
         task(create_table_widget_single_view)
         .validate()
         .set_task_instance_id("summary_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(title=set_summary_title, **(params.get("summary_widget") or {}))
         .map(argnames=["view", "data"], argvalues=summary_html)
     )
+
+    del set_summary_title, summary_html
 
     summary_widget_merged = (
         task(merge_widget_views)
         .validate()
         .set_task_instance_id("summary_widget_merged")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1376,16 +1455,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(widgets=summary_widget, **(params.get("summary_widget_merged") or {}))
         .call()
     )
+
+    del summary_widget
 
     patrol_dashboard = (
         task(gather_dashboard)
         .validate()
         .set_task_instance_id("patrol_dashboard")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1393,6 +1474,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             details=workflow_details,
             widgets=[summary_widget_merged],
@@ -1402,5 +1484,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .call()
     )
+
+    del workflow_details, time_range, resolved_groupers, summary_widget_merged
 
     return patrol_dashboard
